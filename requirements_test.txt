@@ -7,5 +7,5 @@ gazetteer-matcher==1.2.0
 ha-ffmpeg>=3.2.2
 mutagen>=1.47.0
 voluptuous-openapi==0.4.1
-pytest-homeassistant-custom-component>=0.13.357
+pytest-homeassistant-custom-component>=0.13.375
 ruff>=0.16.4
