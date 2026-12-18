@@ -91,7 +91,7 @@ def test_client_version_is_passed_in_and_manifest_is_not_read(monkeypatch) -> No
 
 
 async def test_chat_falls_back_from_402_to_second_host() -> None:
-    """402 on grok.com continues to api.x.ai."""
+    """402 on grok.com continues to api.grok.com."""
     session = FakeSession(
         [
             FakeResp(402, {"error": "payment"}),
@@ -116,7 +116,7 @@ async def test_chat_falls_back_from_402_to_second_host() -> None:
         result = await client.chat(model="grok-4.6", messages=[{"role": "user", "content": "hi"}])
     assert result.text == "hello"
     assert "cli-chat-proxy.grok.com" in session.calls[0][1]
-    assert "api.x.ai" in session.calls[1][1]
+    assert "api.grok.com" in session.calls[1][1]
 
 
 async def test_429_retries_then_succeeds() -> None:
@@ -330,7 +330,7 @@ async def test_stt_prefers_grok_com() -> None:
 
 
 async def test_stt_falls_back_to_api_xai() -> None:
-    """402 on grok.com STT continues to api.x.ai."""
+    """402 on grok.com STT continues to api.grok.com."""
     session = FakeSession(
         [
             FakeResp(402, {"error": "payment"}),
@@ -350,7 +350,7 @@ async def test_stt_falls_back_to_api_xai() -> None:
         )
     assert text == "ok"
     assert "cli-chat-proxy.grok.com" in session.calls[0][1]
-    assert "api.x.ai" in session.calls[1][1]
+    assert "api.grok.com" in session.calls[1][1]
     for _method, _url, kwargs in session.calls:
         _assert_stt_format_language(kwargs.get("data"), "de")
 

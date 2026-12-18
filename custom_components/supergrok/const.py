@@ -40,19 +40,19 @@ OAUTH_SCOPE: Final = (
 OAUTH_DEVICE_GRANT: Final = "urn:ietf:params:oauth:grant-type:device_code"
 
 # Subscription OAuth traffic belongs on the Grok CLI proxy. The public
-# developer API (api.x.ai) often 402/403s a SuperGrok bearer. Voice,
+# developer API (api.grok.com) often 402/403s a SuperGrok bearer. Voice,
 # Imagine, and chat all try the proxy first.
 CHAT_API_BASES: Final = (
     "https://cli-chat-proxy.grok.com/v1",
-    "https://api.x.ai/v1",
+    "https://api.grok.com/v1",
 )
 MEDIA_API_BASES: Final = (
     "https://cli-chat-proxy.grok.com/v1",
-    "https://api.x.ai/v1",
+    "https://api.grok.com/v1",
 )
 REALTIME_WS_URLS: Final = (
     "wss://cli-chat-proxy.grok.com/v1/realtime",
-    "wss://api.x.ai/v1/realtime",
+    "wss://api.grok.com/v1/realtime",
 )
 
 # grok.com still gates on the CLI auth header. Identify as this integration
@@ -60,6 +60,13 @@ REALTIME_WS_URLS: Final = (
 GROK_CLI_TOKEN_AUTH: Final = "xai-grok-cli"
 CLIENT_IDENTIFIER: Final = "ha-supergrok"
 CLIENT_IDENTIFIER_FALLBACK: Final = "grok-shell"
+
+
+def is_cli_proxy(base: str | None) -> bool:
+    """True for the Grok CLI proxy hosts (*.grok.com), not the public API api.grok.com."""
+    if not base:
+        return False
+    return "grok.com" in base and "api.grok.com" not in base
 CLIENT_VERSION_FALLBACK: Final = "0.2.93"
 GROK_CLI_HEADERS: Final = {
     "x-xai-token-auth": GROK_CLI_TOKEN_AUTH,

@@ -37,6 +37,7 @@ from .const import (
     NO_MODEL_LIST,
     REALTIME_WS_URLS,
     RETRY_STATUS,
+    is_cli_proxy,
     stt_format_language,
     tts_api_language,
 )
@@ -173,7 +174,7 @@ class GrokClient:
             "Authorization": f"Bearer {self._tokens.access_token}",
             "Accept": "application/json",
         }
-        if base and "grok.com" in base:
+        if is_cli_proxy(base):
             headers["x-xai-token-auth"] = GROK_CLI_TOKEN_AUTH
             headers["x-grok-client-identifier"] = identifier or self._client_identifier
             headers["x-grok-client-version"] = self._client_version
@@ -260,7 +261,7 @@ class GrokClient:
                             if (
                                 resp.status in (401, 403)
                                 and base
-                                and "grok.com" in base
+                                and is_cli_proxy(base)
                                 and identifier == CLIENT_IDENTIFIER
                                 and not tried_shell_fallback
                             ):
@@ -556,7 +557,7 @@ class GrokClient:
                     json=body,
                     timeout=aiohttp.ClientTimeout(total=180),
                 ) as resp:
-                    if resp.status in (401, 403) and identifier == CLIENT_IDENTIFIER and "grok.com" in base:
+                    if resp.status in (401, 403) and identifier == CLIENT_IDENTIFIER and is_cli_proxy(base):
                         self._client_identifier = CLIENT_IDENTIFIER_FALLBACK
                         self._client_version = CLIENT_VERSION_FALLBACK
                         last_error = HomeAssistantError(f"Grok stream {resp.status}")

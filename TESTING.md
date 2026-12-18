@@ -37,7 +37,7 @@ Install this branch: copy `custom_components/supergrok` into `/config/custom_com
 - [ ] A prompt that would hammer tools still ends with a reply (no empty Assist bubble).
 - [ ] Image attachment (doorbell snapshot) is described. Non-image attachment errors cleanly.
 - [ ] Developer tools → `supergrok.generate_content` with a prompt; with `image_filename`; with a bad config entry (validation error).
-- [ ] Debug log for `custom_components.supergrok` shows `cli-chat-proxy.grok.com` vs `api.x.ai` and does not print tokens or emails.
+- [ ] Debug log for `custom_components.supergrok` shows `cli-chat-proxy.grok.com` vs `api.grok.com` and does not print tokens or emails.
 
 ## D. Voice
 
@@ -47,7 +47,7 @@ Install this branch: copy `custom_components/supergrok` into `/config/custom_com
 - [ ] TTS of a short Assist reply (for example "Glad you like it.") returns audio. A 422 `missing field language` is a fail.
 - [ ] 24 kHz source (if you have one) is accepted.
 - [ ] TTS voice list loads. Switching voice works.
-- [ ] If `api.x.ai` 402s, STT/TTS still succeed via grok.com (debug log).
+- [ ] If `api.grok.com` 402s, STT/TTS still succeed via grok.com (debug log).
 - [ ] Failed STT returns an Assist error, not a hang.
 
 ## E. Imagine / AI Task
