@@ -6,6 +6,12 @@ The version is `version` in `custom_components/supergrok/manifest.json`. A relea
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-17
+
+### Changed
+
+- The public Grok API fallback now uses `api.grok.com` instead of `api.x.ai`, and the realtime session URL points at `api.grok.com`. The Grok CLI headers are still sent only to the CLI proxy, not to `api.grok.com`
+
 ## [0.7.2] - 2026-10-19
 
 ### Fixed

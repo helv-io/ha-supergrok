@@ -222,7 +222,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return {
             "value": secret.get("value"),
             "expires_at": secret.get("expires_at"),
-            "websocket_url": f"wss://api.x.ai/v1/realtime?model={model}",
+            "websocket_url": f"wss://api.grok.com/v1/realtime?model={model}",
             "model": model,
         }
 

@@ -41,7 +41,7 @@ def test_public_contract_is_unchanged() -> None:
     assert OAUTH_REDIRECT_URI == "http://127.0.0.1:56121/callback"
     assert CHAT_API_BASES == (
         "https://cli-chat-proxy.grok.com/v1",
-        "https://api.x.ai/v1",
+        "https://api.grok.com/v1",
     )
     assert SERVICE_GENERATE_CONTENT == "generate_content"
     assert SERVICE_GENERATE_IMAGE == "generate_image"
