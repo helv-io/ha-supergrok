@@ -393,19 +393,21 @@ async def test_create_conversation_subentry_not_loaded(hass: HomeAssistant) -> N
     assert result["reason"] == "entry_not_loaded"
 
 
-async def test_live_models_passes_the_loaded_integration_version(
+async def test_live_models_does_not_read_the_manifest(
     hass: HomeAssistant, monkeypatch
 ) -> None:
-    """The picker client is built with the loaded integration version, not a file read."""
-    from homeassistant.loader import async_get_integration
-
-    integration = await async_get_integration(hass, DOMAIN)
+    """The picker client lists models and does not open manifest.json."""
     monkeypatch.setattr(GrokOAuthConfigFlow, "_async_live_models", _REAL_LIVE_MODELS)
-    seen: dict[str, str | None] = {}
+
+    def explode(*_args, **_kwargs):
+        raise AssertionError("manifest.json was read")
+
+    monkeypatch.setattr("pathlib.Path.read_text", explode)
+    monkeypatch.setattr("pathlib.Path.read_bytes", explode)
 
     class _Client:
-        def __init__(self, hass, tokens, *, version=None, **_kwargs) -> None:
-            seen["version"] = version
+        def __init__(self, hass, tokens, **_kwargs) -> None:
+            pass
 
         async def list_models(self, *, refresh: bool = False) -> list[str]:
             return ["grok-4.6"]
@@ -419,7 +421,6 @@ async def test_live_models_passes_the_loaded_integration_version(
         "expires_at": 9999999999,
     }
     assert await flow._async_live_models() == ["grok-4.6"]
-    assert seen["version"] == integration.version
 
 
 async def test_first_run_without_model_list_asks_to_retry(

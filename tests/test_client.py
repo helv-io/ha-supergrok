@@ -11,7 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from custom_components.supergrok.client import GrokClient
 from custom_components.supergrok.const import (
     CLIENT_IDENTIFIER,
-    CLIENT_VERSION_FALLBACK,
+    GROK_CLI_VERSION,
     MEDIA_API_BASES,
     STT_FORMAT_LANGUAGES,
     STT_HA_LANGUAGES,
@@ -73,21 +73,58 @@ def _client():
     return GrokClient(MagicMock(), TOKENS)
 
 
-def test_client_version_is_passed_in_and_manifest_is_not_read(monkeypatch) -> None:
-    """The client advertises the version it was given and does not open manifest.json."""
+def test_client_version_is_the_cli_constant_and_manifest_is_not_read(monkeypatch) -> None:
+    """CLI proxy headers use GROK_CLI_VERSION. Setup does not open manifest.json."""
 
     def explode(*_args, **_kwargs):
         raise AssertionError("manifest.json was read")
 
     monkeypatch.setattr("pathlib.Path.read_text", explode)
     monkeypatch.setattr("pathlib.Path.read_bytes", explode)
-    client = GrokClient(MagicMock(), TOKENS, version="9.9.9")
-    assert client._client_version == "9.9.9"
+    client = GrokClient(MagicMock(), TOKENS)
+    assert client._client_version == GROK_CLI_VERSION
     headers = client._headers(base="https://cli-chat-proxy.grok.com/v1")
-    assert headers["x-grok-client-version"] == "9.9.9"
+    assert headers["x-grok-client-version"] == GROK_CLI_VERSION
+    major, minor, patch = (int(part) for part in GROK_CLI_VERSION.split("."))
+    assert (major, minor, patch) >= (1, 0, 13)
 
-    fallback = GrokClient(MagicMock(), TOKENS)
-    assert fallback._client_version == CLIENT_VERSION_FALLBACK
+
+async def test_chat_falls_back_from_426_to_second_host() -> None:
+    """426 on grok.com continues to api.grok.com instead of failing chat."""
+    session = FakeSession(
+        [
+            FakeResp(
+                426,
+                {
+                    "error": (
+                        "Your Grok CLI version is outdated. "
+                        "Please update to version 1.0.13 or later"
+                    )
+                },
+            ),
+            FakeResp(
+                200,
+                {
+                    "choices": [
+                        {
+                            "message": {"content": "hello"},
+                            "finish_reason": "stop",
+                        }
+                    ]
+                },
+            ),
+        ]
+    )
+    client = _client()
+    with patch(
+        "custom_components.supergrok.client.async_get_clientsession",
+        return_value=session,
+    ):
+        result = await client.chat(model="grok-4.6", messages=[{"role": "user", "content": "hi"}])
+    assert result.text == "hello"
+    assert "cli-chat-proxy.grok.com" in session.calls[0][1]
+    assert "api.grok.com" in session.calls[1][1]
+    assert session.calls[0][2]["headers"]["x-grok-client-version"] == GROK_CLI_VERSION
 
 
 async def test_chat_falls_back_from_402_to_second_host() -> None:
@@ -355,6 +392,30 @@ async def test_stt_falls_back_to_api_xai() -> None:
         _assert_stt_format_language(kwargs.get("data"), "de")
 
 
+async def test_stt_falls_back_from_426_to_second_host() -> None:
+    """426 on grok.com STT continues to api.grok.com."""
+    session = FakeSession(
+        [
+            FakeResp(426, {"error": "outdated"}),
+            FakeResp(200, {"text": "ok"}),
+        ]
+    )
+    client = _client()
+    with patch(
+        "custom_components.supergrok.client.async_get_clientsession",
+        return_value=session,
+    ):
+        text = await client.stt(
+            audio=b"RIFF",
+            filename="speech.wav",
+            content_type="audio/wav",
+            language="de-DE",
+        )
+    assert text == "ok"
+    assert "cli-chat-proxy.grok.com" in session.calls[0][1]
+    assert "api.grok.com" in session.calls[1][1]
+
+
 async def test_stt_maps_bcp47_on_pcm_and_container() -> None:
     """PCM and WAV/OGG attempts both send the short code with format=true."""
     session = FakeSession(
@@ -499,6 +560,7 @@ async def test_headers_identify_as_ha_supergrok() -> None:
     headers = session.calls[0][2]["headers"]
     assert headers["x-grok-client-identifier"] == CLIENT_IDENTIFIER
     assert headers["x-xai-token-auth"] == "xai-grok-cli"
+    assert headers["x-grok-client-version"] == GROK_CLI_VERSION
 
 
 async def test_chat_stream_yields_content_then_finish() -> None:
@@ -534,6 +596,44 @@ async def test_chat_stream_yields_content_then_finish() -> None:
     assert events[1]["content"] == "lo"
     assert events[-1]["finish_reason"] == "stop"
     assert events[-1]["tool_calls"] == []
+
+
+async def test_chat_stream_falls_back_from_426_to_second_host() -> None:
+    """426 on grok.com streaming continues to api.grok.com."""
+
+    class StreamResp(FakeResp):
+        def __init__(self) -> None:
+            super().__init__(200, b"")
+            chunks = [
+                b'data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}\n',
+                b"data: [DONE]\n",
+            ]
+
+            async def _iter():
+                for chunk in chunks:
+                    yield chunk
+
+            self.content = _iter()
+
+    session = FakeSession(
+        [
+            FakeResp(426, {"error": "outdated"}),
+            StreamResp(),
+        ]
+    )
+    client = _client()
+    events = []
+    with patch(
+        "custom_components.supergrok.client.async_get_clientsession",
+        return_value=session,
+    ):
+        async for event in client.chat_stream(
+            model="grok-4.6", messages=[{"role": "user", "content": "hi"}]
+        ):
+            events.append(event)
+    assert events[0]["content"] == "ok"
+    assert "cli-chat-proxy.grok.com" in session.calls[0][1]
+    assert "api.grok.com" in session.calls[1][1]
 
 
 async def test_chat_stream_reads_tool_args_from_delta_and_message() -> None:

@@ -21,6 +21,7 @@ from custom_components.supergrok.const import (
     CONF_CHAT_MODEL,
     CONF_SELECTED_MODELS,
     DOMAIN,
+    GROK_CLI_VERSION,
     SUBENTRY_TYPE_CONVERSATION,
 )
 from custom_components.supergrok.oauth import OAuthTokens
@@ -59,15 +60,9 @@ def _entry(hass: HomeAssistant) -> MockConfigEntry:
 async def loaded(hass: HomeAssistant):
     """Run async_setup_entry with platforms and the network mocked out."""
     entry = _entry(hass)
-    with (
-        patch.object(hass.config_entries, "async_forward_entry_setups", AsyncMock()),
-        patch(
-            "custom_components.supergrok.client.async_get_loaded_integration"
-        ) as integration,
-    ):
-        integration.return_value.version = "test"
+    with patch.object(hass.config_entries, "async_forward_entry_setups", AsyncMock()):
         assert await async_setup_entry(hass, entry)
-    assert entry.runtime_data._client_version == "test"
+    assert entry.runtime_data._client_version == GROK_CLI_VERSION
     entry.mock_state(hass, ConfigEntryState.LOADED)
     with patch.object(hass.config_entries, "async_reload", AsyncMock()) as reload:
         yield entry, reload

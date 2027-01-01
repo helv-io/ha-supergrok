@@ -24,9 +24,9 @@ from .const import (
     CHAT_API_BASES,
     CLIENT_IDENTIFIER,
     CLIENT_IDENTIFIER_FALLBACK,
-    CLIENT_VERSION_FALLBACK,
     DOMAIN,
     GROK_CLI_TOKEN_AUTH,
+    GROK_CLI_VERSION,
     IMAGE_PATHS,
     LOGGER,
     MAX_STATUS_RETRIES,
@@ -53,8 +53,8 @@ def loaded_integration_version(hass: HomeAssistant) -> str:
     try:
         version = async_get_loaded_integration(hass, DOMAIN).version
     except IntegrationNotLoaded:
-        return CLIENT_VERSION_FALLBACK
-    return str(version) if version else CLIENT_VERSION_FALLBACK
+        return ""
+    return str(version) if version else ""
 
 
 @dataclass(slots=True)
@@ -93,8 +93,6 @@ class GrokClient:
         tokens: OAuthTokens,
         persist: PersistTokens | None = None,
         models_store: Store | None = None,
-        *,
-        version: str | None = None,
     ) -> None:
         self.hass = hass
         self._tokens = tokens
@@ -103,7 +101,7 @@ class GrokClient:
         self._chat_base = CHAT_API_BASES[0]
         self._media_base = MEDIA_API_BASES[0]
         self._client_identifier = CLIENT_IDENTIFIER
-        self._client_version = version or CLIENT_VERSION_FALLBACK
+        self._client_version = GROK_CLI_VERSION
         self._models_cache: list[str] | None = None
         self._models_fetched = 0.0
         self.models_created: dict[str, int] = {}
@@ -275,7 +273,6 @@ class GrokClient:
                                 )
                                 identifier = CLIENT_IDENTIFIER_FALLBACK
                                 self._client_identifier = CLIENT_IDENTIFIER_FALLBACK
-                                self._client_version = CLIENT_VERSION_FALLBACK
                                 tried_shell_fallback = True
                                 continue
                             took = elapsed_ms(started)
@@ -559,7 +556,6 @@ class GrokClient:
                 ) as resp:
                     if resp.status in (401, 403) and identifier == CLIENT_IDENTIFIER and is_cli_proxy(base):
                         self._client_identifier = CLIENT_IDENTIFIER_FALLBACK
-                        self._client_version = CLIENT_VERSION_FALLBACK
                         last_error = HomeAssistantError(f"Grok stream {resp.status}")
                         continue
                     if resp.status in RETRY_STATUS:
