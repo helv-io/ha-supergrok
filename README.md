@@ -107,6 +107,7 @@ An xAI API key does not work here. Sign in with the account that has the subscri
 | Problem | What to do |
 | --- | --- |
 | Sign-in fails, or chat or Voice answers 402 or 403 | The account needs SuperGrok or X Premium+. If it has one, turn on debug logging and open an issue with the log. |
+| Chat or Voice says the Grok CLI is outdated | Update SuperGrok OAuth in HACS and restart Home Assistant. |
 | The browser cannot reach `127.0.0.1` after sign-in | Expected. Copy the whole address and paste it into the form. |
 | `generate_content` says Home Assistant may not read a file | Move the file to `/config/www`, or add its folder to `allowlist_external_dirs` in `configuration.yaml` and restart. |
 | "Could not get the Grok model list" | xAI did not answer. Submit again during setup, or wait a moment and retry. Once a list has loaded, it is saved for next time. |

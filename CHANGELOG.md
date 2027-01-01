@@ -6,6 +6,12 @@ The version is `version` in `custom_components/supergrok/manifest.json`. A relea
 
 ## [Unreleased]
 
+## [0.7.4] - 2027-01-01
+
+### Fixed
+
+- Chat, Voice and Imagine keep working when the Grok CLI proxy rejects an old client version
+
 ## [0.7.3] - 2026-12-17
 
 ### Changed
