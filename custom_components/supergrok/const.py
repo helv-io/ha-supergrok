@@ -60,6 +60,9 @@ REALTIME_WS_URLS: Final = (
 GROK_CLI_TOKEN_AUTH: Final = "xai-grok-cli"
 CLIENT_IDENTIFIER: Final = "ha-supergrok"
 CLIENT_IDENTIFIER_FALLBACK: Final = "grok-shell"
+# cli-chat-proxy.grok.com rejects chat below 1.0.13 with HTTP 426. Keep this
+# on the current Grok CLI so the proxy accepts the request.
+GROK_CLI_VERSION: Final = "2.0.33"
 
 
 def is_cli_proxy(base: str | None) -> bool:
@@ -67,11 +70,12 @@ def is_cli_proxy(base: str | None) -> bool:
     if not base:
         return False
     return "grok.com" in base and "api.grok.com" not in base
-CLIENT_VERSION_FALLBACK: Final = "0.2.93"
+
+
 GROK_CLI_HEADERS: Final = {
     "x-xai-token-auth": GROK_CLI_TOKEN_AUTH,
     "x-grok-client-identifier": CLIENT_IDENTIFIER,
-    "x-grok-client-version": CLIENT_VERSION_FALLBACK,
+    "x-grok-client-version": GROK_CLI_VERSION,
 }
 
 CONF_ACCESS_TOKEN: Final = "access_token"
@@ -113,7 +117,9 @@ DEFAULT_REALTIME_MODEL: Final = "grok-voice-latest"
 DEFAULT_TTS_VOICE: Final = "eve"
 DEFAULT_MAX_TOKENS: Final = 4096
 DEFAULT_TEMPERATURE: Final = 1.0
-RETRY_STATUS: Final = (401, 402, 403, 429)
+# 426 is Upgrade Required: the CLI proxy refused this client version. Try the
+# other base instead of failing the request.
+RETRY_STATUS: Final = (401, 402, 403, 426, 429)
 MAX_STATUS_RETRIES: Final = 2
 
 # HA Assist is text in / text out. These xAI voice endpoints map to HA
